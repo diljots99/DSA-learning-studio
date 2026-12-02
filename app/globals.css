@@ -16,3 +16,29 @@ a { color: var(--blue); }
 html[data-spotlight] [data-account-button] { animation: spotlight-pulse 1.6s ease-in-out infinite; }
 @keyframes spotlight-pulse { 0%, 100% { box-shadow: 2px 2px 0 var(--ink), 0 0 0 4px var(--purple-l); } 50% { box-shadow: 2px 2px 0 var(--ink), 0 0 0 10px rgba(237, 233, 254, .5); } }
 @media (prefers-reduced-motion: reduce) { html[data-spotlight] [data-account-button] { animation: none; box-shadow: 2px 2px 0 var(--ink), 0 0 0 4px var(--purple-l); } }
+
+/* "Entering a new world": arrival from diljotsingh.com (components/PortalArrival.tsx).
+   The first frame matches the last frame of that site's exit animation: ruled
+   paper, the hand-drawn title and the purple underline. Then the sheet lifts
+   away and the studio settles in. */
+.portal-sheet { display: none; }
+html[data-portal] .portal-sheet {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 18px;
+  color: var(--ink); pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 63px, rgba(220, 38, 38, .2) 63px 65px, transparent 65px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgba(37, 99, 235, .09) 31px 32px),
+    var(--paper);
+}
+.portal-title { position: relative; margin: 0; font-family: var(--hand); font-size: clamp(44px, 8vw, 84px); font-weight: 700; line-height: 1; letter-spacing: .01em; }
+.portal-underline { position: absolute; left: 4%; top: calc(100% + .06em); width: 92%; height: .3em; overflow: visible; }
+.portal-underline path { fill: none; stroke: var(--purple); stroke-width: 5; stroke-linecap: round; }
+.portal-sub { margin: .5em 0 0; font-family: Georgia, var(--serif); font-style: italic; font-size: clamp(16px, 2.2vw, 20px); line-height: 1.4; color: #374151; }
+html[data-portal="hold"] body > :not(.portal-sheet) { opacity: 0; }
+html[data-portal="go"] .portal-sheet { animation: portal-lift 700ms cubic-bezier(.6, 0, .2, 1) forwards; }
+html[data-portal="go"] .portal-title, html[data-portal="go"] .portal-sub { animation: portal-rise 520ms cubic-bezier(.6, 0, .2, 1) forwards; }
+html[data-portal="go"] body > :not(.portal-sheet) { animation: portal-settle 700ms cubic-bezier(.2, .7, .2, 1) 160ms both; }
+@keyframes portal-lift { 0% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 100% 0); } }
+@keyframes portal-rise { to { opacity: 0; transform: translateY(-40px) scale(.94) rotate(-1deg); } }
+@keyframes portal-settle { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { html[data-portal] .portal-sheet { display: none; } html[data-portal] body > * { opacity: 1 !important; animation: none !important; } }

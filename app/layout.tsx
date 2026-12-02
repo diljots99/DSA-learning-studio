@@ -6,6 +6,7 @@ import AccountButton from "@/components/AccountButton";
 import ConsentGate from "@/components/ConsentGate";
 import CookieBanner from "@/components/CookieBanner";
 import Onboarding from "@/components/Onboarding";
+import { PortalArrivalScript, PortalSheet } from "@/components/PortalArrival";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,14 +19,17 @@ const FONTS =
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // data-portal is set by PortalArrivalScript before React hydrates.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="stylesheet" href={FONTS} />
+        <PortalArrivalScript />
       </head>
       <body>
+        <PortalSheet />
         <AuthProvider>
           <ProgressProvider>
             {children}
