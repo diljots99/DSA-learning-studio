@@ -2,7 +2,23 @@
 // (starts the Firestore emulator, runs these checks, then stops it).
 import fs from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, setLogLevel } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  getDocs,
+  collection,
+  collectionGroup,
+  query,
+  where,
+  orderBy,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  serverTimestamp,
+  Timestamp,
+  setLogLevel,
+} from "firebase/firestore";
 
 setLogLevel("silent"); // denied writes are expected in these tests; don't print them
 
@@ -78,6 +94,117 @@ await check("complexity over 100 characters is rejected", () => assertFails(setD
 await check("an approach over 5000 characters is rejected", () => assertFails(setDoc(P(alice, "appr"), progress({ approach: "x".repeat(5001) }))));
 await check("another user cannot write a solution", () => assertFails(setDoc(P(bob, "sol"), progress({ code: "print(1)" }))));
 await check("documents outside users/ are rejected", () => assertFails(setDoc(doc(alice, "admin/config"), { open: true })));
+
+// ---------- Comments (diljotsingh.com) ----------
+const verifiedCtx = (uid, extra = {}) =>
+  env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true, ...extra }).firestore();
+const carol = verifiedCtx("carol");
+const dave = verifiedCtx("dave");
+const mod = verifiedCtx("mod", { admin: true });
+const unverified = env.authenticatedContext("erin", { email: "erin@example.com", email_verified: false }).firestore();
+const SLUG = "django-background-tasks";
+const C = (db, id, slug = SLUG) => doc(db, "posts", slug, "comments", id);
+const comment = (uid, over = {}) => ({
+  uid,
+  displayName: uid,
+  body: "Good point about the broker.",
+  parentId: "",
+  createdAt: serverTimestamp(),
+  editedAt: null,
+  status: "visible",
+  ...over,
+});
+/** A new comment, written the way the site writes it: in one batch with the rate-limit document. */
+function post(db, uid, id, over = {}, slug = SLUG) {
+  const b = writeBatch(db);
+  b.set(C(db, id, slug), comment(uid, over));
+  b.set(doc(db, "rateLimits", uid), { lastCommentAt: serverTimestamp() });
+  return b.commit();
+}
+const withProfile = async (uid) =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), "users", uid), profile({ uid, email: `${uid}@example.com`, displayName: uid })),
+  );
+await withProfile("carol");
+await withProfile("dave");
+await withProfile("erin");
+
+console.log("Comments");
+await check("signed-out visitors cannot comment", () => assertFails(post(anon, "anon", "c0")));
+await check("an unverified email cannot comment", () => assertFails(post(unverified, "erin", "c0")));
+await check("an account without recorded consent cannot comment", () => assertFails(post(verifiedCtx("frank"), "frank", "c0")));
+await check("a comment without the rate-limit write is rejected", () => assertFails(setDoc(C(carol, "c0"), comment("carol"))));
+await check("a comment posing as another user is rejected", () => assertFails(post(carol, "dave", "c0")));
+await check("an empty comment is rejected", () => assertFails(post(carol, "carol", "c0", { body: "" })));
+await check("a comment over 2000 characters is rejected", () => assertFails(post(carol, "carol", "c0", { body: "x".repeat(2001) })));
+await check("a comment created hidden or with extra fields is rejected", () =>
+  assertFails(post(carol, "carol", "c0", { status: "hidden" })).then(() => assertFails(post(carol, "carol", "c0", { score: 5 }))),
+);
+await check("a comment with a client-chosen time is rejected", () => assertFails(post(carol, "carol", "c0", { createdAt: Timestamp.now() })));
+await check("a comment on an invalid slug is rejected", () => assertFails(post(carol, "carol", "c0", {}, "Bad Slug")));
+await check("a verified, consenting user can comment", () => assertSucceeds(post(carol, "carol", "c1")));
+await check("a second comment within 30 seconds is rejected", () => assertFails(post(carol, "carol", "c2")));
+await check("anyone can read visible comments", () =>
+  assertSucceeds(getDocs(query(collection(anon, "posts", SLUG, "comments"), where("status", "==", "visible"), orderBy("createdAt")))),
+);
+await check("listing without the visible filter is rejected for readers", () => assertFails(getDocs(collection(anon, "posts", SLUG, "comments"))));
+await check("another user can reply to a top-level comment", () => assertSucceeds(post(dave, "dave", "r1", { parentId: "c1" })));
+await check("replies to replies are rejected", async () => {
+  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "rateLimits", "carol")));
+  await assertFails(post(carol, "carol", "r2", { parentId: "r1" }));
+});
+await check("replies to a missing comment are rejected", () => assertFails(post(carol, "carol", "r3", { parentId: "nope" })));
+
+console.log("Editing and moderation");
+const edit = (db, id, body = "Edited text.") => updateDoc(C(db, id), { body, editedAt: serverTimestamp() });
+await check("the author can edit within 15 minutes", () => assertSucceeds(edit(carol, "c1")));
+await check("another user cannot edit the comment", () => assertFails(edit(dave, "c1")));
+await check("the author cannot change status or uid", () =>
+  assertFails(updateDoc(C(carol, "c1"), { status: "hidden" })).then(() => assertFails(updateDoc(C(carol, "c1"), { uid: "dave" }))),
+);
+await check("the author cannot edit after 15 minutes", async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(C(ctx.firestore(), "old"), comment("carol", { createdAt: Timestamp.fromMillis(Date.now() - 20 * 60 * 1000) })),
+  );
+  await assertFails(edit(carol, "old"));
+});
+await check("readers cannot hide a comment", () => assertFails(updateDoc(C(dave, "c1"), { status: "hidden" })));
+await check("an admin can hide a comment", () => assertSucceeds(updateDoc(C(mod, "c1"), { status: "hidden" })));
+await check("an admin cannot rewrite a comment's text", () => assertFails(updateDoc(C(mod, "c1"), { body: "moderated" })));
+await check("readers cannot read a hidden comment", () => assertFails(getDoc(C(anon, "c1"))));
+await check("the author can still read their hidden comment", () => assertSucceeds(getDoc(C(carol, "c1"))));
+await check("an admin can show it again", () => assertSucceeds(updateDoc(C(mod, "c1"), { status: "visible" })));
+
+console.log("Reports");
+const report = (uid, id = "c1") => ({ uid, slug: SLUG, commentId: id, reason: "spam", createdAt: serverTimestamp() });
+const R = (db, uid, id = "c1") => doc(db, "posts", SLUG, "comments", id, "reports", uid);
+await check("a verified reader can report a comment once per account", () => assertSucceeds(setDoc(R(dave, "dave"), report("dave"))));
+await check("a report filed under someone else's uid is rejected", () => assertFails(setDoc(R(dave, "carol"), report("carol"))));
+await check("a report on a missing comment is rejected", () => assertFails(setDoc(R(dave, "dave", "nope"), report("dave", "nope"))));
+await check("readers cannot read reports", () => assertFails(getDoc(R(carol, "dave"))));
+await check("an admin can list every report", () =>
+  assertSucceeds(getDocs(query(collectionGroup(mod, "reports"), orderBy("createdAt", "desc")))),
+);
+await check("readers cannot list every report", () => assertFails(getDocs(collectionGroup(carol, "reports"))));
+
+console.log("Own data (export and deletion)");
+await check("a user can list their own comments across posts", () =>
+  assertSucceeds(getDocs(query(collectionGroup(carol, "comments"), where("uid", "==", "carol")))),
+);
+await check("a user cannot list someone else's comments across posts", () =>
+  assertFails(getDocs(query(collectionGroup(carol, "comments"), where("uid", "==", "dave")))),
+);
+await check("a user can list and delete their own reports", async () => {
+  await assertSucceeds(getDocs(query(collectionGroup(dave, "reports"), where("uid", "==", "dave"))));
+  await assertSucceeds(deleteDoc(R(dave, "dave")));
+});
+await check("another user cannot delete the comment", () => assertFails(deleteDoc(C(dave, "c1"))));
+await check("the author can delete their comment", () => assertSucceeds(deleteDoc(C(carol, "c1"))));
+await check("an admin can delete any comment", () => assertSucceeds(deleteDoc(C(mod, "r1"))));
+await check("a user can delete their rate-limit document", () => assertSucceeds(deleteDoc(doc(dave, "rateLimits", "dave"))));
+await check("a user cannot touch someone else's rate-limit document", () =>
+  assertFails(setDoc(doc(dave, "rateLimits", "carol"), { lastCommentAt: serverTimestamp() })),
+);
 
 console.log("Deletion (consent withdrawal)");
 await check("another user cannot delete the progress", () => assertFails(deleteDoc(P(bob))));

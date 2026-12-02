@@ -1,6 +1,22 @@
 "use client";
 
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from "firebase/firestore";
+import {
+  collection,
+  collectionGroup,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type DocumentReference,
+  type Firestore,
+  type Query,
+} from "firebase/firestore";
 import type { User } from "firebase/auth";
 import site from "@/content/site.json";
 import { normalizeProgress } from "@/lib/progress/types";
@@ -54,6 +70,19 @@ export async function exportUserData(db: Firestore, user: User) {
     const x = d.data();
     return { problemId: x.problemId, ...normalizeProgress(x), updatedAt: iso(x.updatedAt) };
   });
+  // Comments posted on diljotsingh.com with the same (shared) account.
+  const comments = (await getDocs(query(collectionGroup(db, "comments"), where("uid", "==", user.uid)))).docs.map((d) => {
+    const x = d.data();
+    return {
+      post: d.ref.parent.parent?.id ?? "",
+      id: d.id,
+      body: x.body,
+      parentId: x.parentId,
+      status: x.status,
+      createdAt: iso(x.createdAt),
+      editedAt: iso(x.editedAt),
+    };
+  });
   return {
     exportedAt: new Date().toISOString(),
     service: site.siteName,
@@ -67,15 +96,22 @@ export async function exportUserData(db: Firestore, user: User) {
     },
     profile,
     progress,
+    comments,
   };
 }
 
 /** Delete every document stored for the learner (consent withdrawal / erasure). */
 export async function deleteUserData(db: Firestore, uid: string): Promise<void> {
-  const snap = await getDocs(collection(db, "users", uid, "progress"));
-  for (let i = 0; i < snap.docs.length; i += 400) {
+  const refs: DocumentReference[] = [];
+  const add = async (q: Query) => (await getDocs(q)).docs.forEach((d) => refs.push(d.ref));
+  await add(collection(db, "users", uid, "progress"));
+  // Comments and reports made on diljotsingh.com with the same (shared) account.
+  await add(query(collectionGroup(db, "comments"), where("uid", "==", uid)));
+  await add(query(collectionGroup(db, "reports"), where("uid", "==", uid)));
+  refs.push(doc(db, "rateLimits", uid));
+  for (let i = 0; i < refs.length; i += 400) {
     const batch = writeBatch(db);
-    snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    refs.slice(i, i + 400).forEach((r) => batch.delete(r));
     await batch.commit();
   }
   await deleteDoc(doc(db, "users", uid));

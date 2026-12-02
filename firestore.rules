@@ -6,6 +6,7 @@ rules_version = '2';
 //   users/{uid}                       profile + recorded consent (one per account)
 //   users/{uid}/progress/{problemId}  solved tick, private notes and the learner's written solution
 //                                     (language, approach, complexities, code) for one practice problem
+//   posts/{slug}/comments/{id}        public comments on diljotsingh.com (shared account; see below)
 //
 // Principles
 //   * Deny by default: anything not matched below is rejected.
@@ -103,6 +104,118 @@ service cloud.firestore {
           && validProgress(request.resource.data, problemId);
         allow delete: if isOwner(uid);
       }
+    }
+
+    // ---------------------------------------------------------------------
+    // Comments on diljotsingh.com posts (the account is shared with this site).
+    //
+    //   posts/{slug}/comments/{commentId}            one comment, public once visible
+    //   posts/{slug}/comments/{commentId}/reports/{uid}  one report per reader, admins only
+    //   rateLimits/{uid}                             time of the user's last comment
+    //
+    // Post-moderation: comments from verified, consenting accounts appear at
+    // once; readers can report; admins (custom claim `admin`) hide or delete.
+    // ---------------------------------------------------------------------
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function verified() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function ratePath(uid) {
+      return /databases/$(database)/documents/rateLimits/$(uid);
+    }
+
+    function commentPath(slug, id) {
+      return /databases/$(database)/documents/posts/$(slug)/comments/$(id);
+    }
+
+    // Each new comment is written in a batch with rateLimits/{uid}; that
+    // document can only move forward 30 seconds at a time.
+    match /rateLimits/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastCommentAt'])
+        && request.resource.data.lastCommentAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastCommentAt'])
+        && request.resource.data.lastCommentAt == request.time
+        && request.time > resource.data.lastCommentAt + duration.value(30, 's');
+      allow delete: if isOwner(uid);
+    }
+
+    match /posts/{slug}/comments/{commentId} {
+      function validNew(d) {
+        return d.keys().hasOnly(['uid', 'displayName', 'body', 'parentId', 'createdAt', 'editedAt', 'status'])
+          && d.keys().hasAll(['uid', 'displayName', 'body', 'parentId', 'createdAt', 'editedAt', 'status'])
+          && d.uid == request.auth.uid
+          && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 80
+          && d.body is string && d.body.size() > 0 && d.body.size() <= 2000
+          && d.parentId is string && d.parentId.size() <= 64
+          && d.createdAt == request.time
+          && d.editedAt == null
+          && d.status == 'visible';
+      }
+
+      // Replies are one level deep: the parent must exist and be a top-level comment.
+      function validParent(d) {
+        return d.parentId == ''
+          || (exists(commentPath(slug, d.parentId)) && get(commentPath(slug, d.parentId)).data.parentId == '');
+      }
+
+      function isAuthor() {
+        return signedIn() && resource.data.uid == request.auth.uid;
+      }
+
+      allow read: if resource.data.status == 'visible' || isAuthor() || isAdmin();
+
+      allow create: if verified()
+        && slug.matches('^[a-z0-9][a-z0-9-]{0,119}$')
+        && hasConsent(request.auth.uid)
+        && validNew(request.resource.data)
+        && validParent(request.resource.data)
+        && getAfter(ratePath(request.auth.uid)).data.lastCommentAt == request.time;
+
+      // Authors may fix the text within 15 minutes; admins may only hide or show.
+      allow update: if (isAuthor()
+          && resource.data.status == 'visible'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'editedAt'])
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
+          && request.resource.data.editedAt == request.time
+          && request.time < resource.data.createdAt + duration.value(15, 'm'))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['visible', 'hidden']);
+
+      allow delete: if isAuthor() || isAdmin();
+
+      match /reports/{reporterUid} {
+        allow create: if verified()
+          && request.auth.uid == reporterUid
+          && exists(commentPath(slug, commentId))
+          && request.resource.data.keys().hasOnly(['uid', 'slug', 'commentId', 'reason', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'slug', 'commentId', 'reason', 'createdAt'])
+          && request.resource.data.uid == reporterUid
+          && request.resource.data.slug == slug
+          && request.resource.data.commentId == commentId
+          && request.resource.data.reason is string && request.resource.data.reason.size() <= 200
+          && request.resource.data.createdAt == request.time;
+        allow read: if isAdmin();
+        allow delete: if isAdmin() || isOwner(reporterUid);
+      }
+    }
+
+    // Collection-group queries: a user's own comments and reports (export and
+    // account deletion), and every report (admins' moderation list).
+    match /{path=**}/comments/{commentId} {
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /{path=**}/reports/{reporterUid} {
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
   }
 }
