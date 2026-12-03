@@ -2,9 +2,12 @@ import type { NextConfig } from "next";
 import { BASE_PATH } from "./lib/base-path";
 import { NEW_ORIGIN } from "./lib/carry";
 
-// The old address. Every page there moves permanently to diljotsingh.com/dsa,
-// except /dsa/carry/, which hands progress saved in the browser to the new address
-// (lib/carry.ts). DSA_OLD_HOST=dsa.localhost tests this locally.
+// The old address. Every old page there (/, /chapters/…, /privacy/ …) moves
+// permanently to diljotsingh.com/dsa. Paths under /dsa/ are NOT redirected:
+// dsa.diljotsingh.com is this project's only public address, so diljotsingh.com
+// fetches /dsa/* from it (its rewrite), and /dsa/carry/ hands progress saved in
+// the browser to the new address (lib/carry.ts). Those pages carry canonical
+// tags pointing at www.diljotsingh.com/dsa. DSA_OLD_HOST=dsa.localhost tests this locally.
 const OLD_HOST = process.env.DSA_OLD_HOST || "dsa.diljotsingh.com";
 const onOldHost = [{ type: "host" as const, value: OLD_HOST.replace(/\./g, "\\.") }];
 
@@ -35,9 +38,6 @@ const nextConfig: NextConfig = {
       // The old pages: dsa.diljotsingh.com/chapters/x/ → www.diljotsingh.com/dsa/chapters/x/
       moved("/", "/"),
       moved("/:path((?!dsa(?:/|$)).+)", "/:path"),
-      // The old host also answers under /dsa; only /dsa/carry/ stays there.
-      moved("/dsa", "/"),
-      moved("/dsa/:path((?!carry/?$).*)", "/:path"),
     ];
   },
   async headers() {
