@@ -19,7 +19,16 @@ import {
   type User,
 } from "firebase/auth";
 import { firebaseEnabled, getFirebase } from "@/lib/firebase/client";
-import { createUserProfile, deleteUserData, exportUserData, getUserProfile, updateDisplayName, type UserProfile } from "@/lib/account";
+import {
+  acceptCurrentNotice,
+  consentIsCurrent,
+  createUserProfile,
+  deleteUserData,
+  exportUserData,
+  getUserProfile,
+  updateDisplayName,
+  type UserProfile,
+} from "@/lib/account";
 
 interface AuthContextValue {
   /** False when the Firebase config is missing: the site then works without accounts. */
@@ -29,11 +38,15 @@ interface AuthContextValue {
   profile: UserProfile | null;
   /** Signed in (e.g. with Google for the first time) but consent has not been recorded yet. */
   needsConsent: boolean;
+  /** Has an account, but agreed to an older version of the privacy notice: ask again before syncing. */
+  needsReconsent: boolean;
   signUpWithEmail(name: string, email: string, password: string): Promise<void>;
   signInWithEmail(email: string, password: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
   completeConsent(displayName: string): Promise<void>;
   declineConsent(): Promise<void>;
+  /** Accept the updated privacy notice (see needsReconsent). */
+  acceptNotice(): Promise<void>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<void>;
   resendVerification(): Promise<void>;
@@ -123,6 +136,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const acceptNotice = useCallback(async () => {
+    const { db } = need();
+    if (!user) return;
+    await acceptCurrentNotice(db, user.uid);
+    setProfile(await getUserProfile(db, user.uid));
+  }, [user]);
+
   const declineConsent = useCallback(async () => {
     const { auth } = need();
     // Nothing is stored for someone who declines. Remove the just-created sign-in record too.
@@ -195,11 +215,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       needsConsent: Boolean(user && !loading && !profile && !creating.current),
+      needsReconsent: Boolean(user && profile && !consentIsCurrent(profile.consent.version)),
       signUpWithEmail,
       signInWithEmail,
       signInWithGoogle,
       completeConsent,
       declineConsent,
+      acceptNotice,
       signOut,
       resetPassword,
       resendVerification,
@@ -207,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       exportData,
       deleteAccount,
     }),
-    [loading, user, profile, signUpWithEmail, signInWithEmail, signInWithGoogle, completeConsent, declineConsent, signOut, resetPassword, resendVerification, updateName, exportData, deleteAccount],
+    [loading, user, profile, signUpWithEmail, signInWithEmail, signInWithGoogle, completeConsent, declineConsent, acceptNotice, signOut, resetPassword, resendVerification, updateName, exportData, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

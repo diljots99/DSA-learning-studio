@@ -73,6 +73,15 @@ await check("nobody can list all users", () => assertFails(getDocs(collection(al
 await check("owner can change their display name", () => assertSucceeds(updateDoc(doc(alice, "users/alice"), { displayName: "Alice S", updatedAt: serverTimestamp() })));
 await check("display names longer than 80 characters are rejected", () => assertFails(updateDoc(doc(alice, "users/alice"), { displayName: "x".repeat(81), updatedAt: serverTimestamp() })));
 await check("recorded consent cannot be rewritten", () => assertFails(updateDoc(doc(alice, "users/alice"), { "consent.version": "forged", updatedAt: serverTimestamp() })));
+const accepted = (over = {}) => ({ accepted: true, ageConfirmed: true, version: "2026-12-03", acceptedAt: serverTimestamp(), ...over });
+await check("an updated notice cannot be accepted with a client-chosen time", () =>
+  assertFails(updateDoc(doc(alice, "users/alice"), { consent: accepted({ acceptedAt: Timestamp.fromDate(new Date("2020-01-01")) }), updatedAt: serverTimestamp() })));
+await check("an updated notice cannot be accepted without the age confirmation", () =>
+  assertFails(updateDoc(doc(alice, "users/alice"), { consent: accepted({ ageConfirmed: false }), updatedAt: serverTimestamp() })));
+await check("another user cannot accept a notice for the owner", () =>
+  assertFails(updateDoc(doc(bob, "users/alice"), { consent: accepted(), updatedAt: serverTimestamp() })));
+await check("owner can accept an updated notice (fresh server time)", () =>
+  assertSucceeds(updateDoc(doc(alice, "users/alice"), { consent: accepted(), updatedAt: serverTimestamp() })));
 await check("createdAt cannot be changed", () => assertFails(updateDoc(doc(alice, "users/alice"), { createdAt: Timestamp.fromDate(new Date("2020-01-01")), updatedAt: serverTimestamp() })));
 await check("another user cannot update the profile", () => assertFails(updateDoc(doc(bob, "users/alice"), { displayName: "hacked", updatedAt: serverTimestamp() })));
 

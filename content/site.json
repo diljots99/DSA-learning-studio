@@ -2,7 +2,8 @@
   "siteName": "DSA Learning Studio",
   "siteUrl": "https://dsa.diljotsingh.com",
   "operator": "Diljot Singh",
-  "privacyNoticeVersion": "2026-11-25",
+  "privacyNoticeVersion": "2026-12-03",
+  "sharedNoticeVersions": ["diljotsingh.com-2026-12-03"],
   "grievanceOfficer": {
     "name": "",
     "email": ""

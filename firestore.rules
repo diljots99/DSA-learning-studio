@@ -90,10 +90,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.consent.acceptedAt == request.time;
 
+      // The consent record cannot be edited, only replaced by a fresh acceptance
+      // (an updated privacy notice), stamped with the server's time.
       allow update: if isOwner(uid)
         && validProfile(request.resource.data, uid)
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.consent == resource.data.consent;
+        && (request.resource.data.consent == resource.data.consent
+          || request.resource.data.consent.acceptedAt == request.time);
 
       allow delete: if isOwner(uid);
 
