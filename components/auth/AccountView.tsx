@@ -13,6 +13,7 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { AuthPage, NotConfigured } from "./shared";
 import { solutionHref } from "../solution/SolutionForm";
 import s from "./account.module.css";
+import { withBase } from "@/lib/base-path";
 
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—");
 const fmtDateTime = (iso: string) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -113,7 +114,7 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
 
   return (
     <main className={s.page}>
-      <a className={s.back} href="/">
+      <a className={s.back} href={withBase("/")}>
         ← All chapters
       </a>
 
@@ -216,7 +217,7 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
                 const pct = c.problems.length ? Math.round((100 * c.solved) / c.problems.length) : 0;
                 return (
                   <li key={c.slug}>
-                    <a href={`/chapters/${c.slug}/#practice`}>
+                    <a href={withBase(`/chapters/${c.slug}/#practice`)}>
                       <span className={s.barLabel}>
                         <span className={s.num}>{String(c.number).padStart(2, "0")}</span>
                         {c.title}
@@ -272,7 +273,7 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
         </p>
         {auth.needsReconsent && (
           <p className={s.muted}>
-            The <a href="/privacy/#shared-account">privacy notice</a> has changed since then: your account now also works on diljotsingh.com. Until you accept it, your
+            The <a href={withBase("/privacy/#shared-account")}>privacy notice</a> has changed since then: your account now also works on diljotsingh.com. Until you accept it, your
             progress is saved only in this browser. You’ll be asked when you open any chapter or practice page, or you can delete your account below.
           </p>
         )}
@@ -295,7 +296,7 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
             Sign out
           </button>
           <span className={s.links}>
-            <a href="/privacy/">Privacy notice</a> · <CookieSettingsLink label="Cookie settings" />
+            <a href={withBase("/privacy/")}>Privacy notice</a> · <CookieSettingsLink label="Cookie settings" />
           </span>
         </div>
       </section>

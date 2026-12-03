@@ -6,6 +6,7 @@ import { useAuth } from "./AuthProvider";
 import { ConsentChecks } from "./auth/shared";
 import { authErrorMessage } from "@/lib/auth-errors";
 import s from "./auth/auth.module.css";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Two moments when the learner must agree before anything is saved to their account:
@@ -50,7 +51,7 @@ export default function ConsentGate() {
           <p className={s.note} style={{ marginTop: 0 }}>
             Your account now also works on <strong>diljotsingh.com</strong>, where you can comment on blog posts. Both sites are run by the same person and share one account.
             The{" "}
-            <a href="/privacy/#shared-account" target="_blank" rel="noopener">
+            <a href={withBase("/privacy/#shared-account")} target="_blank" rel="noopener">
               new notice
             </a>{" "}
             explains what that means. Until you agree, your progress is saved only in this browser.
@@ -65,7 +66,7 @@ export default function ConsentGate() {
           </button>
           <p className={s.note}>
             Signing out keeps your saved progress; we’ll ask again next time you sign in. If you’d rather not agree, you can{" "}
-            <a href="/account/">delete your account and data</a> instead.
+            <a href={withBase("/account/")}>delete your account and data</a> instead.
           </p>
         </div>
       </div>

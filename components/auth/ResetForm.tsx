@@ -5,6 +5,7 @@ import { useAuth } from "../AuthProvider";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { AuthPage, NotConfigured } from "./shared";
 import s from "./auth.module.css";
+import { withBase } from "@/lib/base-path";
 
 export default function ResetForm() {
   const auth = useAuth();
@@ -48,7 +49,7 @@ export default function ResetForm() {
         </button>
       </form>
       <div className={s.links}>
-        <a href="/login/">Back to sign in</a>
+        <a href={withBase("/login/")}>Back to sign in</a>
       </div>
     </AuthPage>
   );

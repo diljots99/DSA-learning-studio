@@ -7,6 +7,7 @@ import { emptyProgress, type ProblemProgress } from "@/lib/progress/types";
 import type { ProblemIndexEntry } from "@/lib/content";
 import SolutionForm, { type Draft } from "./SolutionForm";
 import s from "./Solution.module.css";
+import { withBase } from "@/lib/base-path";
 
 /** Full-page solution view for the problem named in ?id=. */
 export default function SolutionPage({ chapters }: { chapters: ProblemIndexEntry[] }) {
@@ -40,7 +41,7 @@ export default function SolutionPage({ chapters }: { chapters: ProblemIndexEntry
   if (!found) {
     return (
       <main className={s.page}>
-        <a href="/">← DSA Learning Studio</a>
+        <a href={withBase("/")}>← DSA Learning Studio</a>
         <h1>Problem not found</h1>
         <p className={s.muted}>This link doesn’t match a practice problem. Open “My solution” from any chapter’s practice list.</p>
       </main>
@@ -51,8 +52,8 @@ export default function SolutionPage({ chapters }: { chapters: ProblemIndexEntry
   return (
     <main className={s.page}>
       <nav className={s.crumbs}>
-        <a href="/">← All chapters</a>
-        <a href={`/chapters/${chapter.slug}/#practice`}>
+        <a href={withBase("/")}>← All chapters</a>
+        <a href={withBase(`/chapters/${chapter.slug}/#practice`)}>
           {String(chapter.number).padStart(2, "0")} · {chapter.title}: practice problems
         </a>
       </nav>

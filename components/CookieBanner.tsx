@@ -5,6 +5,7 @@ import SardarIllustration from "./SardarIllustration";
 import { OPEN_COOKIE_BANNER } from "./CookieSettingsLink";
 import site from "@/content/site.json";
 import s from "./CookieBanner.module.css";
+import { withBase } from "@/lib/base-path";
 
 const KEY = "dsa-studio-cookie-choice";
 export const COOKIE_CHOICE_MADE = "dsa:cookie-choice-made";
@@ -61,7 +62,7 @@ export default function CookieBanner() {
           <button type="button" className={s.primary} onClick={accept}>
             Theek hai, got it!
           </button>
-          <a className={s.link} href="/privacy/">
+          <a className={s.link} href={withBase("/privacy/")}>
             Read the privacy notice
           </a>
         </div>

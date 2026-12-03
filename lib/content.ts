@@ -13,6 +13,7 @@ import hljs from "highlight.js/lib/core";
 import python from "highlight.js/lib/languages/python";
 import type { Chapter, ChapterMeta, ChapterMetaFile, Problem, ProblemSet } from "./types";
 import { CHAPTER_KINDS, isChapterKind } from "./chapter-kinds";
+import { withBase } from "./base-path";
 
 hljs.registerLanguage("python", python);
 
@@ -114,6 +115,8 @@ export const getChapter = cache((slug: string): Chapter | null => {
   const script = scripts.length ? `(function(){\n${scripts.join("\n;\n")}\n})();` : "";
 
   doc.querySelectorAll("script, style").forEach((n) => n.remove());
+  // Chapter HTML links to "/chapters/…" and "/"; the site lives under /dsa.
+  doc.querySelectorAll("a[href]").forEach((a) => a.setAttribute("href", withBase(a.getAttribute("href") ?? "")));
 
   const body = doc.querySelector("body");
   const layout = body?.querySelector("div.layout");

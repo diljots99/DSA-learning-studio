@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import s from "./auth.module.css";
+import { withBase } from "@/lib/base-path";
 
 /** Only allow redirects back into this site (prevents open redirects via ?next=). */
 export function safeNext(next: string | null | undefined): string {
@@ -12,7 +13,7 @@ export function safeNext(next: string | null | undefined): string {
 export function AuthPage({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
     <main className={s.page}>
-      <a className={s.brand} href="/">
+      <a className={s.brand} href={withBase("/")}>
         DSA Learning Studio
       </a>
       <div className={`${s.card} ${wide ? s.wide : ""}`}>{children}</div>
@@ -27,7 +28,7 @@ export function NotConfigured() {
       <p className={s.note}>
         Sign-in isn’t switched on for this site yet. You can use every chapter without an account, and your practice progress is saved in this browser.
       </p>
-      <a className={`${s.btn} ${s.primary}`} href="/">
+      <a className={`${s.btn} ${s.primary}`} href={withBase("/")}>
         Back to all chapters
       </a>
     </>
@@ -57,7 +58,7 @@ export function ConsentChecks({ age, consent, onAge, onConsent }: { age: boolean
         <input type="checkbox" checked={consent} onChange={(e) => onConsent(e.target.checked)} />
         <span>
           I have read the{" "}
-          <a href="/privacy/" target="_blank" rel="noopener">
+          <a href={withBase("/privacy/")} target="_blank" rel="noopener">
             privacy notice
           </a>{" "}
           and consent to DSA Learning Studio storing my name, email address, practice progress and notes (including progress already saved in this browser) to run my
