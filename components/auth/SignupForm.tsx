@@ -6,6 +6,7 @@ import { useAuth } from "../AuthProvider";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { AuthPage, ConsentChecks, GoogleIcon, NotConfigured, safeNext } from "./shared";
 import s from "./auth.module.css";
+import { withBase } from "@/lib/base-path";
 
 const strongEnough = (p: string) => p.length >= 8 && /[a-zA-Z]/.test(p) && /\d/.test(p);
 
@@ -96,7 +97,7 @@ export default function SignupForm() {
       </button>
       {!ready && <p className={s.note}>Tick both boxes above to create an account.</p>}
       <div className={s.links}>
-        <a href={`/login/?next=${encodeURIComponent(next)}`}>Already have an account? Sign in</a>
+        <a href={withBase(`/login/?next=${encodeURIComponent(next)}`)}>Already have an account? Sign in</a>
       </div>
       <p className={s.note}>Accounts are for learners aged 18 and over. Everyone can use the chapters and practice problems without an account.</p>
     </AuthPage>

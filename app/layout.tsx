@@ -7,11 +7,14 @@ import ConsentGate from "@/components/ConsentGate";
 import CookieBanner from "@/components/CookieBanner";
 import Onboarding from "@/components/Onboarding";
 import { PortalArrivalScript, PortalSheet } from "@/components/PortalArrival";
+import CarryOver from "@/components/CarryOver";
+import site from "@/content/site.json";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "DSA Learning Studio", template: "%s · DSA Learning Studio" },
   description: "Illustrated, interactive textbook chapters on data structures and algorithms.",
+  metadataBase: new URL(site.siteUrl),
 };
 
 const FONTS =
@@ -37,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <ConsentGate />
             <CookieBanner />
             <Onboarding />
+            <CarryOver />
           </ProgressProvider>
         </AuthProvider>
       </body>

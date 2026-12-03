@@ -4,6 +4,11 @@ import { GuideLink } from "@/components/Onboarding";
 import KindTag from "@/components/KindTag";
 import { CHAPTER_KINDS } from "@/lib/chapter-kinds";
 import s from "./page.module.css";
+import { withBase } from "@/lib/base-path";
+import type { Metadata } from "next";
+import site from "@/content/site.json";
+
+export const metadata: Metadata = { alternates: { canonical: `${site.siteUrl}/` } };
 
 export default function Home() {
   const chapters = listChapters();
@@ -32,7 +37,7 @@ export default function Home() {
       <div className={s.grid}>
         {chapters.map((c) => (
           // Plain links: each chapter is a full page with its own styles and lab scripts.
-          <a key={c.slug} className={s.card} href={`/chapters/${c.slug}/`}>
+          <a key={c.slug} className={s.card} href={withBase(`/chapters/${c.slug}/`)}>
             <div className={s.cardTop}>
               <span className={s.num}>{String(c.number).padStart(2, "0")}</span>
               <KindTag kind={c.kind} idSuffix={c.slug} focusable={false} alignEnd />
@@ -54,7 +59,7 @@ export default function Home() {
       </div>
 
       <footer className={s.footer}>
-        DSA Learning Studio · Diljot Singh · <GuideLink /> · <a href="/privacy/">Privacy notice</a> · <CookieSettingsLink label="Cookie settings" />
+        DSA Learning Studio · Diljot Singh · <GuideLink /> · <a href={withBase("/privacy/")}>Privacy notice</a> · <CookieSettingsLink label="Cookie settings" />
       </footer>
     </main>
   );

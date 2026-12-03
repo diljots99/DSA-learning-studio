@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import site from "@/content/site.json";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import s from "./privacy.module.css";
+import { withBase } from "@/lib/base-path";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
   description: "What personal data DSA Learning Studio collects, why, and your rights under India's Digital Personal Data Protection Act, 2023.",
+  alternates: { canonical: `${site.siteUrl}/privacy/` },
 };
 
 const grievance = site.grievanceOfficer;
@@ -15,7 +17,7 @@ const version = new Date(site.privacyNoticeVersion).toLocaleDateString("en-IN", 
 export default function PrivacyPage() {
   return (
     <main className={s.main}>
-      <a className={s.brand} href="/">
+      <a className={s.brand} href={withBase("/")}>
         ← DSA Learning Studio
       </a>
       <h1>Privacy notice</h1>
@@ -102,6 +104,7 @@ export default function PrivacyPage() {
           <tbody>
             <tr><td><code>dsa-studio-progress-v1</code></td><td>Local storage</td><td>Your solved problems, solutions and notes on this device.</td><td>You clear it</td></tr>
             <tr><td><code>dsa-studio-cookie-choice</code></td><td>Local storage</td><td>Remembers that you have seen the cookie banner.</td><td>You clear it</td></tr>
+            <tr><td><code>dsa-studio-carried</code></td><td>Local storage</td><td>Remembers that progress saved in this browser on our old address (dsa.diljotsingh.com) was copied here, once. The old address keeps a single page that only this site can read it through.</td><td>You clear it</td></tr>
             <tr><td><code>dsa-studio-synced:…</code></td><td>Local storage</td><td>Remembers that this browser’s progress was copied into your account.</td><td>You clear it or delete your account</td></tr>
             <tr><td><code>firebase:authUser…</code> / <code>firebaseLocalStorageDb</code></td><td>IndexedDB</td><td>Keeps you signed in (Firebase Authentication).</td><td>You sign out</td></tr>
             <tr><td>Google cookies</td><td>Third-party, on google.com</td><td>Set by Google only if you choose “Continue with Google”.</td><td>Google’s policy</td></tr>
@@ -135,7 +138,7 @@ export default function PrivacyPage() {
 
       <h2>8. Your rights</h2>
       <ul>
-        <li><strong>Access:</strong> download all data we hold about you from your <a href="/account/">account page</a> (“Download my data”), including comments you posted on diljotsingh.com.</li>
+        <li><strong>Access:</strong> download all data we hold about you from your <a href={withBase("/account/")}>account page</a> (“Download my data”), including comments you posted on diljotsingh.com.</li>
         <li><strong>Correction:</strong> change your display name on your account page; contact us to correct anything else.</li>
         <li><strong>Erasure and withdrawal of consent:</strong> “Delete my account and data” on your account page withdraws consent and erases your data on both sites. It is as easy as signing up.</li>
         <li><strong>Grievance redressal:</strong> contact our grievance contact below.</li>

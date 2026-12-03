@@ -6,6 +6,7 @@ import { useAuth } from "../AuthProvider";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { AuthPage, GoogleIcon, NotConfigured, safeNext } from "./shared";
 import s from "./auth.module.css";
+import { withBase } from "@/lib/base-path";
 
 export default function LoginForm() {
   const auth = useAuth();
@@ -62,11 +63,11 @@ export default function LoginForm() {
         <GoogleIcon /> Continue with Google
       </button>
       <div className={s.links}>
-        <a href={`/signup/?next=${encodeURIComponent(next)}`}>Create an account</a>
-        <a href="/reset-password/">Forgot password?</a>
+        <a href={withBase(`/signup/?next=${encodeURIComponent(next)}`)}>Create an account</a>
+        <a href={withBase("/reset-password/")}>Forgot password?</a>
       </div>
       <p className={s.note}>
-        Signing in syncs your solved problems and notes across devices. See our <a href="/privacy/">privacy notice</a>.
+        Signing in syncs your solved problems and notes across devices. See our <a href={withBase("/privacy/")}>privacy notice</a>.
       </p>
     </AuthPage>
   );

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getChapter, listChapters } from "@/lib/content";
 import PracticeProblems from "@/components/PracticeProblems";
 import ChapterRuntime from "@/components/ChapterRuntime";
+import site from "@/content/site.json";
 import KindTag from "@/components/KindTag";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: `${String(number).padStart(2, "0")} · ${title}`,
     description,
-    openGraph: { title: `${title} · DSA Learning Studio`, description, type: "article" },
+    alternates: { canonical: `${site.siteUrl}/chapters/${slug}/` },
+    openGraph: { title: `${title} · DSA Learning Studio`, description, type: "article", url: `${site.siteUrl}/chapters/${slug}/` },
   };
 }
 

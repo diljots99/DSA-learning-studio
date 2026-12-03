@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import { withBase } from "@/lib/base-path";
 
 const style: React.CSSProperties = {
   position: "fixed",
@@ -43,7 +44,7 @@ export default function AccountButton() {
 
   if (!user) {
     return (
-      <a href={`/login/?next=${encodeURIComponent(pathname)}`} style={style} data-account-button aria-label="Sign in to sync your progress">
+      <a href={withBase(`/login/?next=${encodeURIComponent(pathname)}`)} style={style} data-account-button aria-label="Sign in to sync your progress">
         <span style={dot}>→</span>Sign in
       </a>
     );
@@ -56,7 +57,7 @@ export default function AccountButton() {
     .map((w) => w[0]!.toUpperCase())
     .join("");
   return (
-    <a href="/account/" style={style} aria-label="Your account">
+    <a href={withBase("/account/")} style={style} aria-label="Your account">
       <span style={dot}>{initials || "•"}</span>
       Account
     </a>

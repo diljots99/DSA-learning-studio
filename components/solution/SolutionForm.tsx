@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TEXT_FIELDS, TEXT_LIMITS, type ProblemProgress, type TextField } from "@/lib/progress/types";
 import s from "./Solution.module.css";
+import { withBase } from "@/lib/base-path";
 
 // The editor is loaded only when a solution is opened, so chapter pages stay light.
 const CodeEditor = dynamic(() => import("./CodeEditor"), { ssr: false, loading: () => <div className={s.editorLoading}>Loading editor…</div> });
@@ -13,7 +14,7 @@ export type Draft = Pick<ProblemProgress, TextField>;
 const draftOf = (p: ProblemProgress): Draft => Object.fromEntries(TEXT_FIELDS.map((f) => [f, p[f]])) as Draft;
 
 /** Link to a problem's full-page solution view. Problem ids can contain "/" and ":", so they go in the query string. */
-export const solutionHref = (problemId: string) => `/problems/?id=${encodeURIComponent(problemId)}`;
+export const solutionHref = (problemId: string) => withBase(`/problems/?id=${encodeURIComponent(problemId)}`);
 
 /**
  * The learner's write-up for one problem: language, complexity, approach, code (in a real code editor)

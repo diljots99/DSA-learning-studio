@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { COOKIE_CHOICE_MADE, cookieChoiceMade } from "./CookieBanner";
 import s from "./Onboarding.module.css";
+import { withBase } from "@/lib/base-path";
 
 export const OPEN_GUIDE = "dsa:open-guide";
 const GUIDE_KEY = "dsa-studio-guide-seen";
@@ -129,10 +130,10 @@ export default function Onboarding() {
           <li>You can download or delete your data at any time.</li>
         </ul>
         <div className={s.actions}>
-          <a className={s.primary} href={`/login/?next=${next}`} autoFocus>
+          <a className={s.primary} href={withBase(`/login/?next=${next}`)} autoFocus>
             Sign in
           </a>
-          <a className={s.link} href={`/signup/?next=${next}`}>
+          <a className={s.link} href={withBase(`/signup/?next=${next}`)}>
             Create a free account
           </a>
         </div>
