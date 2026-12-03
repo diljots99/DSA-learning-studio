@@ -23,6 +23,16 @@ import { normalizeProgress } from "@/lib/progress/types";
 
 export const PRIVACY_NOTICE_VERSION = site.privacyNoticeVersion;
 
+/**
+ * Whether a recorded consent covers the current notice: this site's current
+ * version, or a version of diljotsingh.com's accounts notice (listed in
+ * content/site.json) that already describes the account shared by both sites.
+ * Anything older means the learner is asked to accept the updated notice.
+ */
+export function consentIsCurrent(version: string): boolean {
+  return version === PRIVACY_NOTICE_VERSION || site.sharedNoticeVersions.includes(version);
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -55,6 +65,18 @@ export async function createUserProfile(db: Firestore, user: User, displayName: 
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
     consent: { accepted: true, ageConfirmed: true, version: PRIVACY_NOTICE_VERSION, acceptedAt: serverTimestamp() },
+  });
+}
+
+/**
+ * Record that the learner accepted the updated notice (and confirmed their age
+ * again). Replaces the earlier consent record; the rules only allow this with
+ * a fresh server time.
+ */
+export async function acceptCurrentNotice(db: Firestore, uid: string): Promise<void> {
+  await updateDoc(doc(db, "users", uid), {
+    consent: { accepted: true, ageConfirmed: true, version: PRIVACY_NOTICE_VERSION, acceptedAt: serverTimestamp() },
+    updatedAt: serverTimestamp(),
   });
 }
 

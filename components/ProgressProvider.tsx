@@ -43,10 +43,11 @@ async function syncLocalIntoAccount(remote: FirestoreProgressStore, uid: string)
  *   otherwise                       → this browser only
  */
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const { user, profile } = useAuth();
+  const { user, profile, needsReconsent } = useAuth();
   const [store, setStore] = useState<ProgressStore | null>(local);
   const uid = user?.uid ?? null;
-  const consented = Boolean(profile?.consent.accepted && profile.consent.ageConfirmed);
+  // Until an updated privacy notice is accepted, progress stays in this browser.
+  const consented = Boolean(profile?.consent.accepted && profile.consent.ageConfirmed && !needsReconsent);
 
   useEffect(() => {
     let alive = true;

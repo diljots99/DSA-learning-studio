@@ -61,7 +61,7 @@ export function ConsentChecks({ age, consent, onAge, onConsent }: { age: boolean
             privacy notice
           </a>{" "}
           and consent to DSA Learning Studio storing my name, email address, practice progress and notes (including progress already saved in this browser) to run my
-          account. I can withdraw this consent at any time by deleting my account.
+          account, which also works on diljotsingh.com. I can withdraw this consent at any time by deleting my account.
         </span>
       </label>
     </>

@@ -30,7 +30,10 @@ export default function PrivacyPage() {
           <li>You can read every chapter and track practice progress <strong>without an account</strong>; that progress stays in your browser.</li>
           <li>If you create an account, we store only your name, email, solved problems, the solutions and notes you write for them (code, approach, complexity) and your consent record, to run your account.</li>
           <li>No advertising, no tracking cookies, no selling or sharing your data for marketing.</li>
-          <li>You can download your data or delete your account (withdrawing consent) at any time from your account page.</li>
+          <li>
+            One account works on both this site and <a href="https://diljotsingh.com">diljotsingh.com</a>, where you can comment on blog posts. Both are run by {site.operator}.
+          </li>
+          <li>You can download your data or delete your account (withdrawing consent) at any time from your account page, on either site.</li>
         </ul>
       </div>
 
@@ -51,19 +54,40 @@ export default function PrivacyPage() {
             <tr><td>Google account identifier, name and email</td><td>To sign you in with Google. We do not receive your Google password.</td><td>Google sign-in only</td></tr>
             <tr><td>Solved problems, your written solutions (code, approach, complexity) and your notes</td><td>To save and sync your learning progress across devices.</td><td>Account holders</td></tr>
             <tr><td>Consent record (notice version, time, age confirmation)</td><td>To show that you agreed to this notice and are 18 or older.</td><td>Account holders</td></tr>
+            <tr><td>Comments you post on diljotsingh.com blog posts (text, display name, time) and reports you make about comments</td><td>To show your comments under the post, and to let the site owner review reported comments.</td><td>Only if you comment or report on diljotsingh.com</td></tr>
+            <tr><td>Time of your last comment</td><td>To limit how often comments can be posted (spam protection).</td><td>Only if you comment on diljotsingh.com</td></tr>
             <tr><td>Sign-in metadata (account creation and last sign-in time)</td><td>To secure your account and detect misuse.</td><td>Account holders</td></tr>
           </tbody>
         </table>
       </div>
       <p>We process this data only on the basis of your consent, given when you create an account, and only for the purposes above. We do not use it for advertising, profiling or automated decisions about you.</p>
 
-      <h2>2. Using the site without an account</h2>
+      <h2 id="shared-account">2. One account for two sites</h2>
+      <p>
+        Your account is shared with <a href="https://diljotsingh.com">diljotsingh.com</a>, {site.operator}’s personal website and blog. Both sites are run by the same person, who is the
+        Data Fiduciary for both, and both use the same Firebase project to store accounts. This means:
+      </p>
+      <ul>
+        <li>You can sign in on either site with the same email and password, or with Google.</li>
+        <li>
+          diljotsingh.com shows your profile (display name, email, consent record) on its account page, with a count of the practice problems you have saved here. It does not show your
+          solutions or notes.
+        </li>
+        <li>If you comment on a diljotsingh.com post, the comment and your display name are public. You can edit a comment for 15 minutes and delete it at any time. The site owner can hide or delete comments and read reports.</li>
+        <li>
+          diljotsingh.com has its own <a href="https://diljotsingh.com/privacy#accounts">privacy notice</a>. If you allow analytics there, it links what you do on that site to your
+          account’s random ID (never your name or email). This site has no analytics.
+        </li>
+        <li>Downloading your data or deleting your account works the same from either site, and covers everything on both: profile, progress, solutions, notes, comments and reports.</li>
+      </ul>
+
+      <h2>3. Using the site without an account</h2>
       <p>
         Without an account we collect no personal data ourselves. Practice progress, solutions and notes are saved only in your browser’s local storage and never sent to us. Our hosting
         provider keeps short-lived technical logs (such as IP addresses) to deliver and protect the site.
       </p>
 
-      <h2>3. Cookies and similar storage</h2>
+      <h2>4. Cookies and similar storage</h2>
       <p>We only use storage that is necessary for the features you ask for. There are no analytics, advertising or tracking cookies.</p>
       <div className={s.tbl}>
         <table>
@@ -88,7 +112,7 @@ export default function PrivacyPage() {
         You can review the cookie banner again at any time: <CookieSettingsLink />.
       </p>
 
-      <h2>4. Who processes your data</h2>
+      <h2>5. Who processes your data</h2>
       <ul>
         <li><strong>Google Firebase</strong> (Authentication and Cloud Firestore) stores account data on our behalf as a Data Processor, under Google’s data-processing terms. Data may be stored on servers outside India.</li>
         <li><strong>Vercel</strong> hosts the website and keeps technical request logs.</li>
@@ -96,35 +120,35 @@ export default function PrivacyPage() {
       </ul>
       <p>Links to practice problems open other websites (such as LeetCode or GeeksforGeeks) that have their own privacy policies.</p>
 
-      <h2>5. How long we keep it</h2>
+      <h2>6. How long we keep it</h2>
       <p>
-        We keep account data until you delete your account. When you delete it, your profile, consent record, solved problems, solutions and notes are erased from our database straight away,
+        We keep account data until you delete your account. When you delete it (here or on diljotsingh.com), your profile, consent record, solved problems, solutions, notes, comments and reports are erased from our database straight away,
         and your sign-in record is removed from Firebase Authentication.
       </p>
 
-      <h2>6. Security</h2>
+      <h2>7. Security</h2>
       <p>
         Data is encrypted in transit (HTTPS) and at rest by Google Cloud. Database security rules allow each signed-in person to read and change only their own records, validate
-        every write, and block everything else. Passwords are handled by Firebase Authentication and never stored by us. If a personal data breach occurs, we will inform affected
+        every write, and block everything else. The exceptions are comments, which anyone can read once posted, and the site owner, who can hide or delete comments and read reports. Passwords are handled by Firebase Authentication and never stored by us. If a personal data breach occurs, we will inform affected
         users and the Data Protection Board of India as the law requires.
       </p>
 
-      <h2>7. Your rights</h2>
+      <h2>8. Your rights</h2>
       <ul>
-        <li><strong>Access:</strong> download all data we hold about you from your <a href="/account/">account page</a> (“Download my data”).</li>
+        <li><strong>Access:</strong> download all data we hold about you from your <a href="/account/">account page</a> (“Download my data”), including comments you posted on diljotsingh.com.</li>
         <li><strong>Correction:</strong> change your display name on your account page; contact us to correct anything else.</li>
-        <li><strong>Erasure and withdrawal of consent:</strong> “Delete my account and data” on your account page withdraws consent and erases your data. It is as easy as signing up.</li>
+        <li><strong>Erasure and withdrawal of consent:</strong> “Delete my account and data” on your account page withdraws consent and erases your data on both sites. It is as easy as signing up.</li>
         <li><strong>Grievance redressal:</strong> contact our grievance contact below.</li>
         <li><strong>Nomination:</strong> you may nominate a person to exercise these rights if you die or become incapable; write to the grievance contact.</li>
       </ul>
 
-      <h2>8. Children</h2>
+      <h2>9. Children</h2>
       <p>
         Accounts are only for people aged 18 or older, confirmed at sign-up. Younger learners can use every chapter and practice problem without an account; their progress stays in
         their own browser. If you believe someone under 18 has created an account, contact us and we will delete it.
       </p>
 
-      <h2>9. Grievances and complaints</h2>
+      <h2>10. Grievances and complaints</h2>
       {grievanceSet ? (
         <p>
           Grievance contact: <strong>{grievance.name || site.operator}</strong>, <a href={`mailto:${grievance.email}`}>{grievance.email}</a>. We aim to respond within 30 days.
@@ -134,7 +158,7 @@ export default function PrivacyPage() {
       )}
       <p>If you are not satisfied with our response, you can complain to the Data Protection Board of India.</p>
 
-      <h2>10. Changes and languages</h2>
+      <h2>11. Changes and languages</h2>
       <p>
         If we change this notice in a way that affects how your data is used, we will update the version date above and ask for your consent again where required. You can ask for
         this notice in any language listed in the Eighth Schedule to the Constitution of India by writing to the grievance contact.

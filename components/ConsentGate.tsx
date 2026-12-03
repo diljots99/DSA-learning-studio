@@ -8,18 +8,24 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import s from "./auth/auth.module.css";
 
 /**
- * Shown after a first-time Google sign-in: nothing is stored about the learner until they
- * confirm their age and give consent. Declining removes the new sign-in record.
+ * Two moments when the learner must agree before anything is saved to their account:
+ *   - after a first-time Google sign-in: nothing is stored until they confirm their age and
+ *     give consent; declining removes the new sign-in record;
+ *   - when the privacy notice has changed since they agreed: progress stays in this browser
+ *     until they accept the new version; "not now" signs them out and keeps their data.
  */
 export default function ConsentGate() {
-  const { needsConsent, user, completeConsent, declineConsent } = useAuth();
+  const { needsConsent, needsReconsent, user, completeConsent, declineConsent, acceptNotice, signOut } = useAuth();
   const pathname = usePathname();
   const [age, setAge] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (!needsConsent || !user || pathname?.startsWith("/signup")) return null;
+  if (!user || pathname?.startsWith("/signup")) return null;
+  // Let the learner read the notice, or delete the account instead, before deciding.
+  const updated = needsReconsent && !pathname?.startsWith("/privacy") && !pathname?.startsWith("/account");
+  if (!needsConsent && !updated) return null;
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -32,6 +38,39 @@ export default function ConsentGate() {
       setBusy(false);
     }
   };
+
+  if (updated) {
+    return (
+      <div className={s.overlay} role="dialog" aria-modal="true" aria-labelledby="consent-title">
+        <div className={s.card}>
+          <h2 id="consent-title" className={s.title}>
+            We’ve updated our privacy notice
+          </h2>
+          <p className={s.hand}>please take a look</p>
+          <p className={s.note} style={{ marginTop: 0 }}>
+            Your account now also works on <strong>diljotsingh.com</strong>, where you can comment on blog posts. Both sites are run by the same person and share one account.
+            The{" "}
+            <a href="/privacy/#shared-account" target="_blank" rel="noopener">
+              new notice
+            </a>{" "}
+            explains what that means. Until you agree, your progress is saved only in this browser.
+          </p>
+          <ConsentChecks age={age} consent={consent} onAge={setAge} onConsent={setConsent} />
+          {error && <p className={s.error}>{error}</p>}
+          <button type="button" className={`${s.btn} ${s.primary}`} disabled={!age || !consent || busy} onClick={() => run(acceptNotice)}>
+            Agree and continue
+          </button>
+          <button type="button" className={s.btn} disabled={busy} onClick={() => run(signOut)}>
+            Not now, sign me out
+          </button>
+          <p className={s.note}>
+            Signing out keeps your saved progress; we’ll ask again next time you sign in. If you’d rather not agree, you can{" "}
+            <a href="/account/">delete your account and data</a> instead.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={s.overlay} role="dialog" aria-modal="true" aria-labelledby="consent-title">

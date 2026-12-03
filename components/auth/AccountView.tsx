@@ -6,6 +6,7 @@ import { useAuth } from "../AuthProvider";
 import { useProgressStore } from "../ProgressProvider";
 import CookieSettingsLink from "../CookieSettingsLink";
 import { FirestoreProgressStore } from "@/lib/progress/firestore-store";
+import { getFirebase } from "@/lib/firebase/client";
 import { hasSolution, type ProblemProgress, type ProgressMap } from "@/lib/progress/types";
 import type { ProblemIndexEntry } from "@/lib/content";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -50,9 +51,14 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
     if (!auth.loading && !auth.user && auth.enabled && !leaving.current) router.replace("/login/?next=/account/");
   }, [auth.loading, auth.user, auth.enabled, router]);
 
+  const uid = auth.user?.uid;
   useEffect(() => {
-    if (store instanceof FirestoreProgressStore) store.loadAll().then(setProgress).catch(() => setProgress({}));
-  }, [store]);
+    // While an updated notice waits to be accepted, the page store is this browser's; still show
+    // what the account holds (read only) so the learner can decide, download or delete.
+    const fb = getFirebase();
+    const remote = store instanceof FirestoreProgressStore ? store : auth.needsReconsent && uid && fb ? new FirestoreProgressStore(fb.db, uid) : null;
+    if (remote) remote.loadAll().then(setProgress).catch(() => setProgress({}));
+  }, [store, auth.needsReconsent, uid]);
 
   const lookup = useMemo(() => {
     const m = new Map<string, { name: string; chapter: ProblemIndexEntry }>();
@@ -264,6 +270,12 @@ export default function AccountView({ chapters }: { chapters: ProblemIndexEntry[
           You agreed to the privacy notice (version {profile?.consent.version || "—"}) on {fmtDateTime(profile?.consent.acceptedAt ?? "")} and confirmed you are 18 or older. Your
           progress and notes are stored in your account only; nothing is used for advertising.
         </p>
+        {auth.needsReconsent && (
+          <p className={s.muted}>
+            The <a href="/privacy/#shared-account">privacy notice</a> has changed since then: your account now also works on diljotsingh.com. Until you accept it, your
+            progress is saved only in this browser. You’ll be asked when you open any chapter or practice page, or you can delete your account below.
+          </p>
+        )}
         <div className={s.actions}>
           <button type="button" className={s.btn} disabled={busy} onClick={download}>
             ⬇ Download my data
